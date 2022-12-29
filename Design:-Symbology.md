@@ -19,4 +19,6 @@ Below is a list of features, with the less critical IDE features italicised.
 
 So the areas to impove are supporting multi-file use and understanding scoped symbol lookups. Since the parser workload is O(n) for the total number of symbol operations, it should not particularly hurt to have O(n) symbol usage lookup or O(n) suggestions with an overly broad n.
 
-Other notes: currently namespaces are supported on a single-file basis; it is unclear if they would be useful once modules are supported.
+Other notes:
+* Currently, function prototypes are required to use a function before the point of definition, e.g. for cyclical function usage
+* Currently, namespaces are supported on a single-file basis; it is unclear if they would be useful once modules are supported.
