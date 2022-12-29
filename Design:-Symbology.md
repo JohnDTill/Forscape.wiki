@@ -1,0 +1,22 @@
+The symbol resolution needs to support a litany of functions, with good asymptotic complexity. The language features should all be O(1) for a symbol and O(n) for a collection of symbols, while the IDE features will ideally meet this but are less critical. The data structures should support partial compilation, so while a symbol may have external usages, it would be undesireable to reparse every file when one file is updated. And of course, nested allocation should be avoided.
+
+Below is a list of features, with the less critical IDE features italicised.
+
+| Use Case | Solution | Individual Cost | Collection Cost | Notes |
+| ----------- | ----------- | ----------- | ----------- | ----------- |
+| Referencing a variable in the lexical scope chain | Map with key symbol_sel to intrusive linked list (stack, really) of shadowing symbols | O(1) single map lookup | O(n) | |
+| Referencing a variable through a member access | Map with key {scope_id, symbol_sel} | O(1) single map lookup | O(n) | scope_id not currently unique across documents (not suitable for multi-file usage), have not considered effect of inheritance |
+| Lookup symbol from parse node during the typing phase | Symbol id put on parse node during symbol resolution | O(1) | N/A | symbol_id not currently unique across documents, not suitable for multi-file usage |
+| Holding type and value information during the typing phase | Fields on symbol | O(1) | N/A | There is redundancy with the tree, which is probably ok |
+| Calculating offsets for interpreter reads/writes | Build a list of usages then have a pass for offsets | O(1) | O(n) | Currently a list of usages is built prior to the static pass, which misses an opportunity to eliminate symbols |
+| *Highlighting all usages of a symbol in the current file* | Search over single-file usage list | O(n), where n is total usages in file | N/A | |
+| *Printing all usages of a symbol across all files* | Only supported for single file w/ usage list| O(n), where n is total usages in file | N/A | NEEDS SOLUTION |
+| *Renaming all usages of a symbol across all files* | Only supported for single file w/ usage list | O(n), where n is total usages in file | N/A | NEEDS SOLUTION |
+| *Going to the definition of a symbol* | Field for usage | O(1) | N/A | |
+| *Suggesting text for a variable which is defined in the lexical scope* | Scopes defined in linked list | N/A | O(n), where n is number of symbols defined in lexical scope | Possibly should use fuzzy search, possibly make type-appropriate suggestions |
+| *Suggesting text for a variable which is defined in a member access* | N/A | | | NEEDS SOLUTION, searching map of all scopes is excessive |
+| *Hovering the tooltip to get type, value, and commented information* | Parser links typeset elements to parse nodes, symbol resolution links parse nodes to symbols | O(1) lookup | O(n) construction | Also show units eventually |
+
+So the areas to impove are supporting multi-file use and understanding scoped symbol lookups. Since the parser workload is O(n) for the total number of symbol operations, it should not particularly hurt to have O(n) symbol usage lookup or O(n) suggestions with an overly broad n.
+
+Other notes: currently namespaces are supported on a single-file basis; it is unclear if they would be useful once modules are supported.
