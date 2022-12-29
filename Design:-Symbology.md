@@ -9,9 +9,9 @@ Below is a list of features, with the less critical IDE features italicised.
 | Lookup symbol from parse node during the typing phase | Symbol id put on parse node during symbol resolution | O(1) | N/A | symbol_id not currently unique across documents, not suitable for multi-file usage |
 | Holding type and value information during the typing phase | Fields on symbol | O(1) | N/A | There is redundancy with the tree, which is probably ok |
 | Calculating offsets for interpreter reads/writes | Build a list of usages then have a pass for offsets | O(1) | O(n) | Currently a list of usages is built prior to the static pass, which misses an opportunity to eliminate symbols |
-| *Highlighting all usages of a symbol in the current file* | Search over single-file usage list | O(n), where n is total usages in file | N/A | |
-| *Printing all usages of a symbol across all files* | Only supported for single file w/ usage list| O(n), where n is total usages in file | N/A | NEEDS SOLUTION |
-| *Renaming all usages of a symbol across all files* | Only supported for single file w/ usage list | O(n), where n is total usages in file | N/A | NEEDS SOLUTION |
+| *Highlighting all usages of a symbol in the current file* | Search over single-file usage list | O(n), where n is total usages of *all* symbols in file | N/A | |
+| *Printing all usages of a symbol across all files* | Only supported for single file w/ usage list| O(n), where n is total usages of *all* symbols in file | N/A | NEEDS SOLUTION |
+| *Renaming all usages of a symbol across all files* | Only supported for single file w/ usage list | O(n), where n is total usages of *all* symbols in file | N/A | NEEDS SOLUTION |
 | *Going to the definition of a symbol* | Field for usage | O(1) | N/A | |
 | *Suggesting text for a variable which is defined in the lexical scope* | Scopes defined in linked list | N/A | O(n), where n is number of symbols defined in lexical scope | Possibly should use fuzzy search, possibly make type-appropriate suggestions |
 | *Suggesting text for a variable which is defined in a member access* | N/A | | | NEEDS SOLUTION, searching map of all scopes is excessive |
