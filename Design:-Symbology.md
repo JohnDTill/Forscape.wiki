@@ -30,4 +30,26 @@ Other notes:
 
 # The Data Stuctures
 
-In the first case, each file has a list `std::vector<Symbol> symbols` of the symbols. These need to be accessible by the whole program, so they go in the `SymbolTable` class. We want to read and declare lexically-scoped symbols in O(1), so we'll use an `FORSCAPE_UNORDERED_MAP<Typeset::Selection, SymbolIndex> lexical_map`, which is in the `SymbolLexicalPass` only. `SymbolIndex` is just a typedef for size_t; since the `symbols` vector is subject to change, symbols must be referenced by index instead of address at the lexical phase. When we go to add a symbol, we need to know if a symbol with that `Typeset::Selection` has already been declared at the specific lexical depth, so the `SymbolLexicalPass` will track the current `size_t lexical_depth`, and the symbols will have a `size_t Symbol::declaration_lexical_depth`. Then if we declare a symbol `x` with index `symbols.size()` and find another symbol `x` with index `3` at a more shallow depth, we'll update the map so that `lexical_map["x"] = symbols.size()`, and use an intrusive link on the new symbol `SymbolIndex Symbol::index_of_shadowed_var = 3` for the new symbol. Then we can create shadowing symbols at deeper lexical depths, and we can replace the symbols at the current lexical depth with the symbols they shadow upon exiting a lexical scope... except that there isn't a mechanism to iterate over the symbols at a lexical depth yet. Iterating over the `lexical_map` or the `symbols` list would not be O(n). Thus we define...
+## Symbols
+In the first case, each file has a list `std::vector<Symbol> symbols` of the symbols. These need to be accessible by the whole program, so they go in the `SymbolTable` class.
+
+## Lexical map
+We want to read and declare lexically-scoped symbols in O(1), so we'll use an `FORSCAPE_UNORDERED_MAP<Typeset::Selection, SymbolIndex> lexical_map`, which is in the `SymbolLexicalPass` only. `SymbolIndex` is just a typedef for size_t; since the `symbols` vector is subject to change, symbols must be referenced by index instead of address at the lexical phase. When we go to add a symbol, we need to know if a symbol with that `Typeset::Selection` has already been declared at the specific lexical depth, so the `SymbolLexicalPass` will track the current `size_t lexical_depth`, and the symbols will have a `size_t Symbol::declaration_lexical_depth`. Then if we declare a symbol `x` with index `symbols.size()` and find another symbol `x` with index `3` at a more shallow depth, we'll update the map so that `lexical_map["x"] = symbols.size()`, and use an intrusive link on the new symbol `SymbolIndex Symbol::index_of_shadowed_var = 3` for the new symbol. Then we can create shadowing symbols at deeper lexical depths, and we can replace the symbols at the current lexical depth with the symbols they shadow upon exiting a lexical scope... except that there isn't a mechanism to iterate over the symbols at a lexical depth yet. Iterating over the `lexical_map` or the `symbols` list would not be O(n). Fortunately, we can iterate the current lexical scope in O(n) time for n symbols defined in the scope...
+
+## Scope segments
+
+It would behoove use to think about how lexical scopes relate to the `symbols` list. Consider the following code:
+```
+a = 1
+b = 2
+if(a*b > 0){
+    c = 3
+    d = 4
+}
+e = 5
+```
+`a`, `b`, and `e` are all in the same lexical scope, but it is punctuated by the lexical scope with `c` and `d`.
+
+...
+
+Homework: how happy are you with the current `ScopeSegment` mechanism?
