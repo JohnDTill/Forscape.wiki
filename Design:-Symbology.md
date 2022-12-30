@@ -56,6 +56,14 @@ We need a few fields to make the scope segment useful. Crucially, `SymbolIndex f
 
 The scope segments are fairly simple now with just 3 fields to support lexical resolution, but will have more responsibility later.
 
+### Lexical name suggestion
+
+And to a minor extent, later is now! We have almost everything we need to start suggesting words when the user is typing. Given the scope segment they are typing in, we can traverse the previous scope segments, in both the active scope segment and its parent scopes. The only piece we are missing is how to get the active scope segment from the cursor location (a `Typeset::Marker`). Add a scope segment field `Typeset::Marker start_of_selection`, and we can binary search over the `scope_segments` list to find the active scope since the list of scope segments is constructed in order, that is each successive segment corresponds to further towards the end of the file.
+
+## Usages
+
+Several of the IDE features require that for a given symbol, we need to have all of its usages. This is accomplished with a new struct `SymbolUsage` and list `std::vector<SymbolUsage> symbol_usages`. To traverse over the usages of a specific symbol, we'll create an intrusive linked list where the usage has `SymbolUsageIndex prev_usage_index`, and the symbol has `SymbolUsageIndex last_usage_index`. It's straightforward to construct the links while doing lexical resolution, and this gives the capability to easily traverse symbol usages.
+
 ## Modules
 
 DO THIS
