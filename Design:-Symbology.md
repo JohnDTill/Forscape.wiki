@@ -10,6 +10,7 @@ Below is a list of features, with the less critical IDE features italicised.
 | Referencing a variable through a member access | Map with key {scope_id, symbol_sel} | O(1) single map lookup | O(n) | scope_id not currently unique across documents (not suitable for multi-file usage), have not considered effect of inheritance |
 | Scoped access after re-entering a scope | Make entries for previously defined scope variables in the lexical map when entering a scope | N/A | O(n) whenever entering a scope, where n is number of vars defined in scope | e.g. referencing class variables from the .h in a .cpp file. There is not an obvious O(n) solution for the total cost of a pass, but the current solution is good if you don't re-enter scopes often. This only applies to namespaces currently. |
 | Resolve access to predefined variable, e.g. π | Separate map when lexical lookup fails | O(1) | N/A | This adds another dict operation, but seems okay. Could make the global scope not be the most foundational scope to reduce map operations with a space penalty. |
+| Implicit mult without spaces, e.g. xy | Check if individual chars are defined | O(n), where n is characters | N/A | The added complexity is trivial- just one missed lookup when trying to parse it as a single identifier. **The current solution does not work for predefined variables as implemented.** |
 | Lookup symbol from parse node during the typing phase | Symbol id put on parse node during symbol resolution | O(1) | N/A | symbol_id not currently unique across documents, not suitable for multi-file usage |
 | Holding type and value information during the typing phase | Fields on symbol | O(1) | N/A | There is redundancy with the tree, which is probably ok |
 | Calculating offsets for interpreter reads/writes | Build a list of usages then have a pass for offsets | O(1) | O(n) | Currently a list of usages is built prior to the static pass, which misses an opportunity to eliminate symbols |
@@ -49,8 +50,12 @@ if(a*b > 0){
 }
 e = 5
 ```
-`a`, `b`, and `e` are all in the same lexical scope, but it is punctuated by the lexical scope with `c` and `d`.
+`a`, `b`, and `e` are all in the same lexical scope, but it is punctuated by the lexical scope with `c` and `d`. However, we could easily do an O(n) traversal over the scope variables using our old pal, the intrusive linked list. We'll have a struct `ScopeSegment` which represents what happens between entering and exiting a scope. This is unsurprisingly stored in `std::vector<ScopeSegment> scope_segments` on the `SymbolTable`.
 
-...
+We need a few fields to make the scope segment useful. Crucially, `SymbolIndex first_sym_index` allows us to define the range of symbols covered by the segment. We can save a word and let the range symbols covered by `scope_segments[n]` have an exclusive end at `scope_segments[n+1].first_sym_index`. That's the symbols covered, but we still need the intrusive links. Upon closing a lexical scope, we need to iterate all the scope segments it contains, then link the new scope segment to the old parent lexical scope. This indicates fields `ScopeSegmentIndex parent_lexical_segment_index` and `ScopeSegmentIndex prev_lexical_segment_index`. And with that, we can iterate the symbols a segment contains, while iterating the segments a lexical scope contains, in order to update the `lexical_map` when a scope closes. Neat!
 
-Homework: how happy are you with the current `ScopeSegment` mechanism?
+The scope segments are fairly simple now with just 3 fields to support lexical resolution, but will have more responsibility later.
+
+## Modules
+
+DO THIS
